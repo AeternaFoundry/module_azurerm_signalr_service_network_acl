@@ -41,10 +41,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.signalr_service_network_acls : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.signalr_service_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.signalr_service_network_acls : (
         contains(["Allow", "Deny"], v.default_action)
       )
     ])
-    error_message = "must be one of: Allow, Deny"
+    error_message = "must be one of: \"Allow\", \"Deny\""
   }
   validation {
     condition = alltrue([
@@ -52,7 +60,7 @@ EOT
         v.public_network.allowed_request_types == null || (alltrue([for x in v.public_network.allowed_request_types : contains(["ClientConnection", "RESTAPI", "ServerConnection", "Trace"], x)]))
       )
     ])
-    error_message = "must be one of: ClientConnection, RESTAPI, ServerConnection, Trace"
+    error_message = "must be one of: \"ClientConnection\", \"RESTAPI\", \"ServerConnection\", \"Trace\""
   }
   validation {
     condition = alltrue([
@@ -60,7 +68,15 @@ EOT
         v.public_network.denied_request_types == null || (alltrue([for x in v.public_network.denied_request_types : contains(["ClientConnection", "RESTAPI", "ServerConnection", "Trace"], x)]))
       )
     ])
-    error_message = "must be one of: ClientConnection, RESTAPI, ServerConnection, Trace"
+    error_message = "must be one of: \"ClientConnection\", \"RESTAPI\", \"ServerConnection\", \"Trace\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.signalr_service_network_acls : (
+        v.private_endpoint == null || alltrue([for item in v.private_endpoint : (can(regex("^(/[^/]+/[^/]+)+$", item.id)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -68,7 +84,7 @@ EOT
         v.private_endpoint == null || alltrue([for item in v.private_endpoint : (item.allowed_request_types == null || (alltrue([for x in item.allowed_request_types : contains(["ClientConnection", "RESTAPI", "ServerConnection", "Trace"], x)])))])
       )
     ])
-    error_message = "must be one of: ClientConnection, RESTAPI, ServerConnection, Trace"
+    error_message = "must be one of: \"ClientConnection\", \"RESTAPI\", \"ServerConnection\", \"Trace\""
   }
   validation {
     condition = alltrue([
@@ -76,8 +92,7 @@ EOT
         v.private_endpoint == null || alltrue([for item in v.private_endpoint : (item.denied_request_types == null || (alltrue([for x in item.denied_request_types : contains(["ClientConnection", "RESTAPI", "ServerConnection", "Trace"], x)])))])
       )
     ])
-    error_message = "must be one of: ClientConnection, RESTAPI, ServerConnection, Trace"
+    error_message = "must be one of: \"ClientConnection\", \"RESTAPI\", \"ServerConnection\", \"Trace\""
   }
-  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
